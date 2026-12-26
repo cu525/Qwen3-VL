@@ -1,0 +1,163 @@
+{
+  "manifest_version": "1.0.0",
+  "description": "Standard 9-sample multimodal benchmark testset covering Image Understanding, Document/OCR, and Short-Frame Video Understanding for Qwen3-VL on RTX 4060 (8GB VRAM).",
+  "source": {
+    "repository": "https://github.com/QwenLM/Qwen3-VL",
+    "commit": "9658872",
+    "license": "Apache-2.0",
+    "notes": "All assets are bundled in the official QwenLM/Qwen3-VL repository under Apache-2.0, ensuring 100% offline reproducibility and zero link rot."
+  },
+  "samples": [
+    {
+      "id": "img_01_birds",
+      "category": "image_understanding",
+      "modality": "image",
+      "relative_path": "cookbooks/assets/omni_recognition/sample-bird.jpg",
+      "sha256": "e9169d89acd7be670dd82ef894d6db4b7b53a04ae94c39f6044ea0b52762d253",
+      "size_bytes": 278294,
+      "resolution": [1920, 1080],
+      "prompt": "How many birds are in this image, what colors are they, and what fruit is hanging on the branch? Answer concisely.",
+      "expected_keyword_groups": [
+        ["2", "two"],
+        ["black"],
+        ["green"],
+        ["banana"]
+      ],
+      "notes": "1080p natural scene counting + color + object recognition"
+    },
+    {
+      "id": "img_02_food",
+      "category": "image_understanding",
+      "modality": "image",
+      "relative_path": "qwen-vl-finetune/demo/images/COCO_train2014_000000580957.jpg",
+      "sha256": "fc1b835f2950a75471016c618b66344e17885278411bfcdb58be03135a300670",
+      "size_bytes": 173916,
+      "resolution": [640, 428],
+      "prompt": "What two main vegetables are inside the white bowl, and what utensil is resting in it? Answer concisely.",
+      "expected_keyword_groups": [
+        ["carrot"],
+        ["brussels sprout", "brussel sprout", "sprout", "cabbage"],
+        ["wooden spoon", "spoon"]
+      ],
+      "notes": "COCO-derived standard resolution object understanding"
+    },
+    {
+      "id": "img_03_chart",
+      "category": "image_understanding",
+      "modality": "image",
+      "relative_path": "qwen-vl-finetune/demo/images/10149.png",
+      "sha256": "2833fc744dc919338dc5fab2ec326b8e0b09fef858060feb7707b26ce31a6305",
+      "size_bytes": 27841,
+      "resolution": [314, 281],
+      "prompt": "In which year was the value 51? Reply concisely with the year and value.",
+      "expected_keyword_groups": [
+        ["2014"]
+      ],
+      "notes": "Small chart QA from qwen-vl-finetune/demo/single_images.json (GT: 2014)"
+    },
+    {
+      "id": "doc_01_receipt",
+      "category": "document_ocr",
+      "modality": "image",
+      "relative_path": "cookbooks/assets/ocr/ocr_example2.jpg",
+      "sha256": "d4ea692727ba38ffedafe0107c026a639e4757cb6672087d0f7548eced7fa6ab",
+      "size_bytes": 72651,
+      "resolution": [800, 1180],
+      "prompt": "Extract the item name, grand total, cash paid (IDR), and change due from this receipt.",
+      "expected_keyword_groups": [
+        ["cinnamon sugar"],
+        ["17,000", "17000"],
+        ["20,000", "20000"],
+        ["3,000", "3000"]
+      ],
+      "notes": "Receipt OCR and structured Key Information Extraction"
+    },
+    {
+      "id": "doc_02_tech_report",
+      "category": "document_ocr",
+      "modality": "image",
+      "relative_path": "cookbooks/assets/document_parsing/docparsing_example6.png",
+      "sha256": "8166d1df34d070ab1378bdb34fecadfc4b08e46f2d80af2f4e8b1c5f98ae9dd4",
+      "size_bytes": 453201,
+      "resolution": [1014, 1532],
+      "prompt": "What is the title of this document, how many trillion tokens were used for pre-training, and what are the three token scales on the x-axis of Figure 1?",
+      "expected_keyword_groups": [
+        ["qwen2.5 technical report"],
+        ["18"],
+        ["3t"],
+        ["7t"],
+        ["18t"]
+      ],
+      "notes": "English scientific paper layout + chart reading"
+    },
+    {
+      "id": "doc_03_math_zh",
+      "category": "document_ocr",
+      "modality": "image",
+      "relative_path": "cookbooks/assets/document_parsing/docparsing_example2.jpg",
+      "sha256": "f60221f9acee04a7f8cb53dd350744054f46ab7e5e44d0fa053512146526c16b",
+      "size_bytes": 413487,
+      "resolution": [1920, 2640],
+      "prompt": "请提取这份文档左上角的期号、第21题求得的椭圆C方程，以及右下角标注的提供者姓名。",
+      "expected_keyword_groups": [
+        ["2013年第4期", "2013"],
+        ["x^2/4", "x²/4", "\\frac{x^2}{4}", "x^2}{4}"],
+        ["吴丽华"]
+      ],
+      "notes": "High-resolution dense Chinese math document (5.07M px) - key stress test for pixel budget scaling"
+    },
+    {
+      "id": "vid_01_carwash",
+      "category": "short_video",
+      "modality": "video",
+      "relative_path": "qwen-vl-finetune/demo/videos/v_7bUu05RIksU.mp4",
+      "sha256": "49cfd6d7ca2fe2c08f16f44b58731e0b13a6037bc7eb8de27d9051ae8e81df70",
+      "size_bytes": 4202508,
+      "resolution": [298, 224],
+      "fps": 3.0,
+      "total_frames": 599,
+      "duration_sec": 199.67,
+      "prompt": "What is the main activity shown in this video, and what vehicles or tools are involved? Answer concisely.",
+      "expected_keyword_groups": [
+        ["wash", "clean"],
+        ["car", "suv", "vehicle"]
+      ],
+      "notes": "Short-frame sampled video from qwen-vl-finetune/demo/video.json"
+    },
+    {
+      "id": "vid_02_lake",
+      "category": "short_video",
+      "modality": "video",
+      "relative_path": "qwen-vl-finetune/demo/videos/v_TpB_zMG3XBA.mp4",
+      "sha256": "0d3b93ce9899ff4a0fc36330116fe8dfe1193ad371f95da4dc15f6529d269ef4",
+      "size_bytes": 4119354,
+      "resolution": [398, 224],
+      "fps": 3.0,
+      "total_frames": 491,
+      "duration_sec": 163.67,
+      "prompt": "Describe what the person is doing on the lake in this video. Answer concisely.",
+      "expected_keyword_groups": [
+        ["surf", "wakeboard", "board", "glide", "ski"],
+        ["water", "lake"]
+      ],
+      "notes": "Short-frame sampled video from qwen-vl-finetune/demo/video.json"
+    },
+    {
+      "id": "vid_03_polevault",
+      "category": "short_video",
+      "modality": "video",
+      "relative_path": "qwen-vl-finetune/demo/videos/v_rBMQFpHspmo.mp4",
+      "sha256": "44874ba387eeb438a9e24b8b6cdd8c5114eac2516f3a69b1a280218d4c31557a",
+      "size_bytes": 3195659,
+      "resolution": [398, 224],
+      "fps": 3.0,
+      "total_frames": 434,
+      "duration_sec": 144.67,
+      "prompt": "What sport or main activity is happening in this indoor video? Answer concisely.",
+      "expected_keyword_groups": [
+        ["pole vault", "vault", "jump"]
+      ],
+      "notes": "Short-frame sampled video from qwen-vl-finetune/demo/video.json"
+    }
+  ]
+}

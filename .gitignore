@@ -1,0 +1,40 @@
+# Python / Build / Test caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter & Editor artifacts
+.ipynb_checkpoints/
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Model weights, caches, and large binary artifacts
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+*.onnx
+*.ckpt
+*.h5
+artifacts/
+hf_cache/
+modelscope_cache/
+weights/
+models/
+
+# Temporary experiment raw outputs / media caches
+benchmarks/rtx4060_vl_opt/results/raw/
+benchmarks/rtx4060_vl_opt/tmp/
+*.log
