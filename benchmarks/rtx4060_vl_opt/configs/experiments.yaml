@@ -1,0 +1,83 @@
+# Declarative experiment matrix for RTX 4060 (8GB VRAM) Qwen3-VL optimization study.
+# Execute any stage cleanly with:
+#   python benchmarks/rtx4060_vl_opt/scripts/run_matrix.py --stage baseline --dry-run
+
+defaults:
+  max_new_tokens: 128
+  warmup: 1
+  repeats: 3
+  video_num_frames: 8
+
+stages:
+  baseline:
+    - name: baseline_bf16_sdpa
+      runner: hf
+      args: ["--dtype", "bf16", "--quant", "none", "--attn-impl", "sdpa", "--sdpa-backend", "auto"]
+
+  "3.1":
+    - name: opt_3_1_img_maxpix_1024
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "sdpa", "--min-pixels", "65536", "--max-pixels", "1048576", "--categories", "image_understanding", "document_ocr"]
+    - name: opt_3_1_img_maxpix_512
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "sdpa", "--min-pixels", "65536", "--max-pixels", "524288", "--categories", "image_understanding", "document_ocr"]
+    - name: opt_3_1_img_maxpix_256
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "sdpa", "--min-pixels", "65536", "--max-pixels", "262144", "--categories", "image_understanding", "document_ocr"]
+    - name: opt_3_1_video_4f
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "sdpa", "--video-num-frames", "4", "--categories", "short_video"]
+    - name: opt_3_1_video_16f
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "sdpa", "--video-num-frames", "16", "--categories", "short_video"]
+
+  "3.2":
+    - name: opt_3_2_fp16
+      runner: hf
+      args: ["--dtype", "fp16", "--quant", "none", "--attn-impl", "sdpa"]
+    - name: opt_3_2_torchao_fp8
+      runner: hf
+      args: ["--dtype", "bf16", "--quant", "torchao_fp8", "--attn-impl", "sdpa"]
+    - name: opt_3_2_bnb_int8
+      runner: hf
+      args: ["--dtype", "bf16", "--quant", "bnb_int8", "--attn-impl", "sdpa"]
+    - name: opt_3_2_bnb_nf4
+      runner: hf
+      args: ["--dtype", "bf16", "--quant", "bnb_nf4", "--attn-impl", "sdpa"]
+
+  "3.3":
+    - name: opt_3_3_attn_eager_p512
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "eager", "--min-pixels", "65536", "--max-pixels", "524288", "--categories", "image_understanding", "document_ocr"]
+    - name: opt_3_3_sdpa_math_p512
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "sdpa", "--sdpa-backend", "math", "--min-pixels", "65536", "--max-pixels", "524288", "--categories", "image_understanding", "document_ocr"]
+    - name: opt_3_3_sdpa_memeff_p512
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "sdpa", "--sdpa-backend", "mem_efficient", "--min-pixels", "65536", "--max-pixels", "524288", "--categories", "image_understanding", "document_ocr"]
+    - name: opt_3_3_sdpa_memeff_full
+      runner: hf
+      args: ["--dtype", "bf16", "--attn-impl", "sdpa", "--sdpa-backend", "mem_efficient", "--categories", "image_understanding", "document_ocr"]
+
+  "3.4":
+    - name: opt_3_4_batch_bf16_p512
+      runner: batch_hf
+      args: ["--dtype", "bf16", "--quant", "none", "--min-pixels", "65536", "--max-pixels", "524288", "--batch-sizes", "1", "2", "4", "--max-new-tokens", "64", "--ignore-eos"]
+    - name: opt_3_4_batch_nf4_p512
+      runner: batch_hf
+      args: ["--dtype", "bf16", "--quant", "bnb_nf4", "--min-pixels", "65536", "--max-pixels", "524288", "--batch-sizes", "1", "2", "4", "--max-new-tokens", "64", "--ignore-eos"]
+    - name: opt_3_4_llamacpp_q8_full
+      runner: llamacpp
+      gguf_file: Qwen3VL-2B-Instruct-Q8_0.gguf
+      mmproj_file: mmproj-Qwen3VL-2B-Instruct-F16.gguf
+      args: ["--ngl", "99", "--flash-attn", "on"]
+    - name: opt_3_4_llamacpp_q4_full
+      runner: llamacpp
+      gguf_file: Qwen3VL-2B-Instruct-Q4_K_M.gguf
+      mmproj_file: mmproj-Qwen3VL-2B-Instruct-F16.gguf
+      args: ["--ngl", "99", "--flash-attn", "on"]
+    - name: opt_3_4_llamacpp_q4_p512
+      runner: llamacpp
+      gguf_file: Qwen3VL-2B-Instruct-Q4_K_M.gguf
+      mmproj_file: mmproj-Qwen3VL-2B-Instruct-F16.gguf
+      args: ["--ngl", "99", "--flash-attn", "on", "--max-pixels", "524288"]

@@ -220,3 +220,48 @@ def test_write_outputs_creates_nested_directory(tmp_path: Path):
     assert (target / "summary.json").is_file()
     assert (target / "samples.csv").is_file()
     assert (target / "report.md").is_file()
+
+
+def test_experiments_yaml_and_matrix_dry_run():
+    import yaml
+    from scripts.run_matrix import DEFAULT_CONFIG, build_commands
+
+    cfg = yaml.safe_load(DEFAULT_CONFIG.read_text(encoding="utf-8"))
+    cmds = build_commands(
+        config=cfg,
+        stages=["all"],
+        python_exe=sys.executable,
+        model_dir=Path("dummy_model"),
+        gguf_dir=Path("dummy_gguf"),
+        results_dir=Path("dummy_results"),
+    )
+    names = [n for n, _ in cmds]
+    assert "baseline_bf16_sdpa" in names
+    assert "opt_3_1_img_maxpix_512" in names
+    assert "opt_3_2_bnb_nf4" in names
+    assert "opt_3_3_sdpa_memeff_p512" in names
+    assert "opt_3_4_llamacpp_q4_p512" in names
+    assert len(cmds) == 19
+
+
+def test_llamacpp_helpers_port_and_image_encoding():
+    from src.runner_llamacpp import _encode_image_data_uri, _pick_free_port
+
+    port = _pick_free_port(0)
+    assert 1024 <= port <= 65535
+    _, samples = load_manifest(MANIFEST_PATH, REPO_ROOT, verify_hashes=False, sample_ids=["doc_03_math_zh"])
+    uri, (w, h) = _encode_image_data_uri(samples[0].media_path, max_pixels=524288)
+    assert uri.startswith("data:image/jpeg;base64,")
+    assert w * h <= 600000
+    assert w % 32 == 0 and h % 32 == 0
+
+
+def test_plot_results_reads_json_without_hardcoding(tmp_path: Path):
+    from scripts.plot_results import DEFAULT_RESULTS_DIR, export_master_table, plot_fig1_vision_pareto
+
+    if not (DEFAULT_RESULTS_DIR / "baseline_bf16_sdpa" / "summary.json").is_file():
+        pytest.skip("Baseline results not present")
+    fig_path = plot_fig1_vision_pareto(DEFAULT_RESULTS_DIR, tmp_path)
+    assert fig_path.is_file() and fig_path.stat().st_size > 10_000
+    csv_p, md_p = export_master_table(DEFAULT_RESULTS_DIR)
+    assert csv_p.is_file() and md_p.is_file()
