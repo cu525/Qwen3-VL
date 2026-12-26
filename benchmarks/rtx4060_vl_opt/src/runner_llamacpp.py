@@ -13,6 +13,7 @@ import csv
 import io
 import json
 import mimetypes
+import socket
 import statistics
 import subprocess
 import sys
@@ -24,6 +25,19 @@ from pathlib import Path
 from typing import Any
 
 from PIL import Image
+
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def _pick_free_port(preferred: int = 8089) -> int:
+    for port in (preferred, 0):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return int(s.getsockname()[1])
+            except OSError:
+                continue
+    raise RuntimeError("Could not bind any local TCP port for llama-server.")
 
 BENCH_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BENCH_DIR.parent.parent
@@ -60,12 +74,14 @@ def _encode_image_data_uri(path: Path, max_pixels: int | None = None) -> tuple[s
         return f"data:image/jpeg;base64,{b64}", (w, h)
 
 
-def _wait_server_ready(base_url: str, timeout_s: float = 90.0) -> None:
+def _wait_server_ready(base_url: str, proc: subprocess.Popen | None = None, timeout_s: float = 90.0) -> None:
     deadline = time.perf_counter() + timeout_s
     health_url = f"{base_url}/health"
     while time.perf_counter() < deadline:
+        if proc is not None and proc.poll() is not None:
+            raise RuntimeError(f"llama-server exited prematurely with return code {proc.returncode}")
         try:
-            with urllib.request.urlopen(health_url, timeout=2.0) as r:
+            with _NO_PROXY_OPENER.open(health_url, timeout=2.0) as r:
                 if r.status == 200:
                     data = json.loads(r.read().decode("utf-8"))
                     if data.get("status") == "ok":
@@ -84,7 +100,7 @@ def _post_chat_completion(base_url: str, payload: dict[str, Any], timeout_s: flo
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=timeout_s) as resp:
+    with _NO_PROXY_OPENER.open(req, timeout=timeout_s) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -186,6 +202,7 @@ def main() -> int:
         categories=["image_understanding", "document_ocr"],
     )
 
+    port = _pick_free_port(args.port)
     cmd = [
         str(args.llama_server),
         "-m",
@@ -201,17 +218,17 @@ def main() -> int:
         "--host",
         "127.0.0.1",
         "--port",
-        str(args.port),
+        str(port),
         "--no-warmup",
     ]
     log_path = args.output_dir / "llama_server.log"
-    base_url = f"http://127.0.0.1:{args.port}"
+    base_url = f"http://127.0.0.1:{port}"
 
-    print(f"[{args.run_name}] Launching llama-server on port {args.port} ...")
+    print(f"[{args.run_name}] Launching llama-server on port {port} ...")
     with log_path.open("wb") as log_f:
         proc = subprocess.Popen(cmd, stdout=log_f, stderr=subprocess.STDOUT)
         try:
-            _wait_server_ready(base_url, timeout_s=90.0)
+            _wait_server_ready(base_url, proc=proc, timeout_s=90.0)
             print(f"[{args.run_name}] Server ready. Running {args.warmup} warmup pass(es) ...")
             for _ in range(args.warmup):
                 run_sample_once(base_url, samples[0], args.max_new_tokens, args.max_pixels)
